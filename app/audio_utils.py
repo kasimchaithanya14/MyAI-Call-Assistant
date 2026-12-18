@@ -5,6 +5,8 @@ import math
 import sys
 import wave
 
+import numpy as np
+
 
 def rms(pcm: bytes) -> float:
     n = len(pcm) // 2
@@ -15,6 +17,22 @@ def rms(pcm: bytes) -> float:
     if sys.byteorder == "big":
         samples.byteswap()
     return math.sqrt(sum(s * s for s in samples) / n)
+
+
+def resample_pcm(pcm: bytes, source_rate: int, target_rate: int) -> bytes:
+    """Resample mono 16-bit PCM to a new rate using linear interpolation."""
+    if source_rate <= 0 or target_rate <= 0:
+        raise ValueError("Sample rates must be positive")
+    if len(pcm) % 2:
+        raise ValueError("PCM data must contain complete 16-bit samples")
+    if source_rate == target_rate or not pcm:
+        return pcm
+
+    samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float64)
+    output_length = round(len(samples) * target_rate / source_rate)
+    positions = np.arange(output_length) * source_rate / target_rate
+    resampled = np.interp(positions, np.arange(len(samples)), samples)
+    return np.clip(np.rint(resampled), -32768, 32767).astype(np.int16).tobytes()
 
 
 def pcm_to_wav(pcm: bytes, rate: int) -> bytes:

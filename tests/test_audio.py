@@ -1,5 +1,5 @@
 import math, struct
-from app.audio_utils import pcm_to_wav, wav_to_pcm, rms
+from app.audio_utils import pcm_to_wav, resample_pcm, wav_to_pcm, rms
 from app.telephony import UtteranceDetector
 
 
@@ -16,6 +16,13 @@ def test_wav_roundtrip():
     pcm = tone(100)
     out, rate = wav_to_pcm(pcm_to_wav(pcm, 8000))
     assert out == pcm and rate == 8000
+
+
+def test_resample_pcm():
+    pcm = tone(100, rate=48000)
+    resampled = resample_pcm(pcm, 48000, 16000)
+    assert len(resampled) == 1600 * 2
+    assert rms(resampled) > 0
 
 
 def test_vad_detects_utterance():
