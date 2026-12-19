@@ -19,6 +19,25 @@ def rms(pcm: bytes) -> float:
     return math.sqrt(sum(s * s for s in samples) / n)
 
 
+def normalize(pcm: bytes, target_peak: int = 20000, max_gain: float = 20.0) -> bytes:
+    sample_bytes = len(pcm) // 2 * 2
+    samples = array.array("h")
+    samples.frombytes(pcm[:sample_bytes])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    peak = max((abs(sample) for sample in samples), default=0)
+    if peak < 200:
+        return pcm
+    gain = min(target_peak / peak, max_gain)
+    normalized = array.array(
+        "h",
+        (max(-32768, min(32767, int(sample * gain))) for sample in samples),
+    )
+    if sys.byteorder == "big":
+        normalized.byteswap()
+    return normalized.tobytes() + pcm[sample_bytes:]
+
+
 def resample_pcm(pcm: bytes, source_rate: int, target_rate: int) -> bytes:
     """Resample mono 16-bit PCM to a new rate using linear interpolation."""
     if source_rate <= 0 or target_rate <= 0:

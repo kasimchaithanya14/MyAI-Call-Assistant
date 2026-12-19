@@ -1,5 +1,5 @@
 import math, struct
-from app.audio_utils import pcm_to_wav, resample_pcm, wav_to_pcm, rms
+from app.audio_utils import normalize, pcm_to_wav, resample_pcm, wav_to_pcm, rms
 from app.telephony import UtteranceDetector
 
 
@@ -23,6 +23,14 @@ def test_resample_pcm():
     resampled = resample_pcm(pcm, 48000, 16000)
     assert len(resampled) == 1600 * 2
     assert rms(resampled) > 0
+
+
+def test_normalize_increases_quiet_audio_without_clipping():
+    pcm = tone(100, amp=1000)
+    normalized = normalize(pcm)
+    peak = max(abs(sample) for sample in struct.unpack(f"<{len(normalized) // 2}h", normalized))
+    assert 19000 <= peak <= 20000
+    assert normalize(silence(100)) == silence(100)
 
 
 def test_vad_detects_utterance():
