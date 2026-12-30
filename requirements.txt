@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+requests
+google-genai
+websockets
+sounddevice
+numpy
+pytest
